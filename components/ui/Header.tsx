@@ -1,10 +1,16 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
 import { LogoMark } from "@/components/ilustrasi/Logo";
 import { PEMILIK, TOKO } from "@/lib/data-contoh";
 import { tanggalPanjang } from "@/lib/format";
+import { createClient } from "@/lib/supabase/client";
 
 type HeaderProps = {
-  aktif?: "kasir";
+  aktif?: "kasir" | "produk";
   namaToko?: string;
   namaPemilik?: string;
   keterangan?: string;
@@ -23,7 +29,17 @@ export function Header({
   namaPemilik = PEMILIK,
   keterangan = "Pemilik",
 }: HeaderProps) {
+  const router = useRouter();
+  const [sedangKeluar, setSedangKeluar] = useState(false);
   const inisial = ambilInisial(namaPemilik);
+
+  async function handleKeluar() {
+    setSedangKeluar(true);
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/masuk");
+    router.refresh();
+  }
 
   return (
     <header className="flex flex-wrap items-center gap-x-7 gap-y-4 px-8 pt-6 pb-3">
@@ -51,11 +67,22 @@ export function Header({
         >
           Kasir
         </Link>
+        <Link
+          href="/produk"
+          aria-current={aktif === "produk" ? "page" : undefined}
+          className={`flex min-h-11 items-center rounded-full px-[22px] text-base font-semibold transition-colors duration-150 ${
+            aktif === "produk"
+              ? "bg-hijau text-white"
+              : "text-tinta hover:bg-krem"
+          }`}
+        >
+          Produk
+        </Link>
       </nav>
 
       <span className="flex-1" />
 
-      <div className="flex items-center gap-2.5 rounded-full bg-white p-[5px] pr-4">
+      <div className="flex items-center gap-2.5 rounded-full bg-white p-[5px]">
         <span
           aria-hidden
           className="grid size-11 place-items-center rounded-full bg-mustard text-base font-bold text-tinta"
@@ -66,6 +93,15 @@ export function Header({
           <span className="text-[15px] font-semibold">{namaPemilik}</span>
           <span className="text-[13px] text-abu">{keterangan}</span>
         </span>
+        <button
+          type="button"
+          aria-label="Keluar"
+          disabled={sedangKeluar}
+          onClick={handleKeluar}
+          className="grid size-11 place-items-center rounded-full bg-krem transition-colors duration-150 hover:bg-krem-tua disabled:opacity-50"
+        >
+          <LogOut className="size-5" strokeWidth={2} />
+        </button>
       </div>
     </header>
   );
