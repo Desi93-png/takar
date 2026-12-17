@@ -13,10 +13,15 @@ export default async function HalamanProduk() {
     redirect("/masuk");
   }
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("products")
     .select("id, nama, kategori, harga, hpp, stok, ilustrasi")
+    .eq("user_id", user.id)
     .order("dibuat_pada", { ascending: true });
+
+  if (error) {
+    throw new Error("Gagal memuat menu produk.");
+  }
 
   return (
     <div className="min-h-screen">

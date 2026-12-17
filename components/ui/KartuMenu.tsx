@@ -13,12 +13,18 @@ export type DataMenuKartu = {
 type KartuMenuProps = {
   menu: DataMenuKartu;
   jumlah?: number;
+  disabled?: boolean;
   onTambah?: () => void;
 };
 
-export function KartuMenu({ menu, jumlah = 0, onTambah }: KartuMenuProps) {
+export function KartuMenu({
+  menu,
+  jumlah = 0,
+  disabled = false,
+  onTambah,
+}: KartuMenuProps) {
   const habis = menu.stok <= 0;
-  const nonaktif = habis || jumlah >= menu.stok;
+  const nonaktif = disabled || habis || jumlah >= menu.stok;
 
   return (
     <div

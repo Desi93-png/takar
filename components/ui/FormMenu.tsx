@@ -22,21 +22,27 @@ type FormMenuProps = {
   awal?: DataFormMenu;
   saranKategori: string[];
   sedangSimpan?: boolean;
+  sedangHapus?: boolean;
   errorServer?: string | null;
   onTutup: () => void;
   onSimpan: (data: DataFormMenu) => void;
+  onHapus?: () => void;
 };
 
 type ErrorForm = Partial<Record<"nama" | "kategori" | "harga" | "hpp" | "stok", string>>;
+
+const BATAS_INTEGER_DATABASE = 2_147_483_647;
 
 export function FormMenu({
   mode,
   awal,
   saranKategori,
   sedangSimpan = false,
+  sedangHapus = false,
   errorServer = null,
   onTutup,
   onSimpan,
+  onHapus,
 }: FormMenuProps) {
   const [nama, setNama] = useState(awal?.nama ?? "");
   const [kategori, setKategori] = useState(awal?.kategori ?? "");
@@ -49,6 +55,7 @@ export function FormMenu({
     awal?.ilustrasi ?? "kopi-susu"
   );
   const [errors, setErrors] = useState<ErrorForm>({});
+  const [konfirmasiHapus, setKonfirmasiHapus] = useState(false);
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -66,14 +73,14 @@ export function FormMenu({
     if (!kategoriTrim) {
       err.kategori = "Kategori wajib diisi.";
     }
-    if (!/^\d+$/.test(hargaTrim)) {
-      err.harga = "Harga jual wajib angka 0 atau lebih.";
+    if (!angkaValid(hargaTrim)) {
+      err.harga = "Harga jual wajib angka bulat dalam batas yang didukung.";
     }
-    if (hppTrim !== "" && !/^\d+$/.test(hppTrim)) {
-      err.hpp = "HPP harus berupa angka 0 atau lebih.";
+    if (hppTrim !== "" && !angkaValid(hppTrim)) {
+      err.hpp = "HPP harus berupa angka bulat dalam batas yang didukung.";
     }
-    if (!/^\d+$/.test(stokTrim)) {
-      err.stok = "Stok wajib angka 0 atau lebih.";
+    if (!angkaValid(stokTrim)) {
+      err.stok = "Stok wajib angka bulat dalam batas yang didukung.";
     }
 
     setErrors(err);
@@ -86,6 +93,21 @@ export function FormMenu({
       hpp: hppTrim === "" ? null : Number(hppTrim),
       stok: Number(stokTrim),
       ilustrasi,
+    });
+  }
+
+  function angkaValid(nilai: string): boolean {
+    if (!/^\d+$/.test(nilai)) return false;
+    const angka = Number(nilai);
+    return Number.isSafeInteger(angka) && angka <= BATAS_INTEGER_DATABASE;
+  }
+
+  function hapusError(field: keyof ErrorForm) {
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const berikutnya = { ...prev };
+      delete berikutnya[field];
+      return berikutnya;
     });
   }
 
@@ -117,14 +139,24 @@ export function FormMenu({
           <input
             id="menu-nama"
             type="text"
+            required
+            aria-invalid={Boolean(errors.nama)}
+            aria-describedby={errors.nama ? "menu-nama-error" : undefined}
             value={nama}
-            onChange={(e) => setNama(e.target.value)}
+            onChange={(e) => {
+              setNama(e.target.value);
+              hapusError("nama");
+            }}
             placeholder="Contoh: Es Kopi Susu"
             className={`h-[52px] rounded-full border-[1.5px] bg-white px-5 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-mustard ${
               errors.nama ? "border-merah" : "border-hijau"
             }`}
           />
-          {errors.nama && <span className="text-sm text-merah">{errors.nama}</span>}
+          {errors.nama && (
+            <span id="menu-nama-error" className="text-sm text-merah">
+              {errors.nama}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-col gap-2">
@@ -134,9 +166,15 @@ export function FormMenu({
           <input
             id="menu-kategori"
             type="text"
+            required
             list="daftar-kategori"
+            aria-invalid={Boolean(errors.kategori)}
+            aria-describedby={errors.kategori ? "menu-kategori-error" : undefined}
             value={kategori}
-            onChange={(e) => setKategori(e.target.value)}
+            onChange={(e) => {
+              setKategori(e.target.value);
+              hapusError("kategori");
+            }}
             placeholder="Contoh: Kopi"
             className={`h-[52px] rounded-full border-[1.5px] bg-white px-5 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-mustard ${
               errors.kategori ? "border-merah" : "border-hijau"
@@ -148,7 +186,9 @@ export function FormMenu({
             ))}
           </datalist>
           {errors.kategori && (
-            <span className="text-sm text-merah">{errors.kategori}</span>
+            <span id="menu-kategori-error" className="text-sm text-merah">
+              {errors.kategori}
+            </span>
           )}
         </div>
 
@@ -159,18 +199,30 @@ export function FormMenu({
           <input
             id="menu-harga"
             type="text"
+            required
             inputMode="numeric"
+            aria-invalid={Boolean(errors.harga)}
+            aria-describedby={
+              errors.harga ? "menu-harga-error" : "menu-harga-bantuan"
+            }
             value={harga}
-            onChange={(e) => setHarga(e.target.value.replace(/\D/g, ""))}
+            onChange={(e) => {
+              setHarga(e.target.value.replace(/\D/g, ""));
+              hapusError("harga");
+            }}
             placeholder="20000"
             className={`h-[52px] rounded-full border-[1.5px] bg-white px-5 text-base tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-mustard ${
               errors.harga ? "border-merah" : "border-hijau"
             }`}
           />
           {errors.harga ? (
-            <span className="text-sm text-merah">{errors.harga}</span>
+            <span id="menu-harga-error" className="text-sm text-merah">
+              {errors.harga}
+            </span>
           ) : (
-            <span className="text-sm text-abu">Tanpa titik, misalnya 20000</span>
+            <span id="menu-harga-bantuan" className="text-sm text-abu">
+              Tanpa titik, misalnya 20000
+            </span>
           )}
         </div>
 
@@ -182,17 +234,26 @@ export function FormMenu({
             id="menu-hpp"
             type="text"
             inputMode="numeric"
+            aria-invalid={Boolean(errors.hpp)}
+            aria-describedby={errors.hpp ? "menu-hpp-error" : "menu-hpp-bantuan"}
             value={hpp}
-            onChange={(e) => setHpp(e.target.value.replace(/\D/g, ""))}
+            onChange={(e) => {
+              setHpp(e.target.value.replace(/\D/g, ""));
+              hapusError("hpp");
+            }}
             placeholder="10000"
             className={`h-[52px] rounded-full border-[1.5px] bg-white px-5 text-base tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-mustard ${
               errors.hpp ? "border-merah" : "border-hijau"
             }`}
           />
           {errors.hpp ? (
-            <span className="text-sm text-merah">{errors.hpp}</span>
+            <span id="menu-hpp-error" className="text-sm text-merah">
+              {errors.hpp}
+            </span>
           ) : (
-            <span className="text-sm text-abu">Tanpa titik, misalnya 10000</span>
+            <span id="menu-hpp-bantuan" className="text-sm text-abu">
+              Tanpa titik, misalnya 10000
+            </span>
           )}
         </div>
 
@@ -203,15 +264,25 @@ export function FormMenu({
           <input
             id="menu-stok"
             type="text"
+            required
             inputMode="numeric"
+            aria-invalid={Boolean(errors.stok)}
+            aria-describedby={errors.stok ? "menu-stok-error" : undefined}
             value={stok}
-            onChange={(e) => setStok(e.target.value.replace(/\D/g, ""))}
+            onChange={(e) => {
+              setStok(e.target.value.replace(/\D/g, ""));
+              hapusError("stok");
+            }}
             placeholder="20"
             className={`h-[52px] rounded-full border-[1.5px] bg-white px-5 text-base tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-mustard ${
               errors.stok ? "border-merah" : "border-hijau"
             }`}
           />
-          {errors.stok && <span className="text-sm text-merah">{errors.stok}</span>}
+          {errors.stok && (
+            <span id="menu-stok-error" className="text-sm text-merah">
+              {errors.stok}
+            </span>
+          )}
         </div>
       </div>
 
@@ -248,21 +319,61 @@ export function FormMenu({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={sedangSimpan}
-          className="flex min-h-14 items-center rounded-full bg-hijau px-7 text-base font-bold text-white transition-colors duration-150 hover:bg-hijau-tua disabled:bg-nonaktif"
-        >
-          {sedangSimpan ? "Menyimpan..." : "Simpan menu"}
-        </button>
-        <button
-          type="button"
-          onClick={onTutup}
-          className="flex min-h-11 items-center rounded-full border-[1.5px] border-hijau px-[18px] text-[15px] font-semibold text-hijau transition-colors duration-150 hover:bg-hijau-muda"
-        >
-          Batal
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={sedangSimpan || sedangHapus}
+            className="flex min-h-14 items-center rounded-full bg-hijau px-7 text-base font-bold text-white transition-colors duration-150 hover:bg-hijau-tua disabled:bg-nonaktif"
+          >
+            {sedangSimpan ? "Menyimpan..." : "Simpan menu"}
+          </button>
+          <button
+            type="button"
+            onClick={onTutup}
+            disabled={sedangSimpan || sedangHapus}
+            className="flex min-h-11 items-center rounded-full border-[1.5px] border-hijau px-[18px] text-[15px] font-semibold text-hijau transition-colors duration-150 hover:bg-hijau-muda disabled:border-nonaktif disabled:text-nonaktif"
+          >
+            Batal
+          </button>
+        </div>
+
+        {mode === "ubah" && onHapus && (
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {konfirmasiHapus ? (
+              <>
+                <span className="text-[15px] font-semibold text-merah">
+                  Hapus menu ini?
+                </span>
+                <button
+                  type="button"
+                  disabled={sedangSimpan || sedangHapus}
+                  onClick={onHapus}
+                  className="flex min-h-11 items-center rounded-full bg-merah-terang px-[18px] text-[15px] font-semibold text-white transition-colors duration-150 disabled:bg-nonaktif"
+                >
+                  {sedangHapus ? "Menghapus..." : "Ya, hapus menu ini"}
+                </button>
+                <button
+                  type="button"
+                  disabled={sedangHapus}
+                  onClick={() => setKonfirmasiHapus(false)}
+                  className="flex min-h-11 items-center rounded-full border-[1.5px] border-hijau px-[18px] text-[15px] font-semibold text-hijau transition-colors duration-150 hover:bg-hijau-muda disabled:border-nonaktif disabled:text-nonaktif"
+                >
+                  Batal
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                disabled={sedangSimpan || sedangHapus}
+                onClick={() => setKonfirmasiHapus(true)}
+                className="flex min-h-11 items-center rounded-full border-[1.5px] border-hijau px-[18px] text-[15px] font-semibold text-hijau transition-colors duration-150 hover:bg-hijau-muda disabled:border-nonaktif disabled:text-nonaktif"
+              >
+                Hapus menu
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </form>
   );

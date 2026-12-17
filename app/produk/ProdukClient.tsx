@@ -34,6 +34,7 @@ export function ProdukClient({ produkAwal }: { produkAwal: Produk[] }) {
   const [formMode, setFormMode] = useState<FormMode>(null);
   const [sedangIsiContoh, setSedangIsiContoh] = useState(false);
   const [sedangSimpan, setSedangSimpan] = useState(false);
+  const [sedangHapus, setSedangHapus] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorForm, setErrorForm] = useState<string | null>(null);
 
@@ -61,31 +62,34 @@ export function ProdukClient({ produkAwal }: { produkAwal: Produk[] }) {
     setError(null);
     setSedangIsiContoh(true);
 
-    const supabase = createClient();
-    const { data, error: insertError } = await supabase
-      .from("products")
-      .insert(
-        MENU.map((m) => ({
-          nama: m.nama,
-          kategori: m.kategori,
-          harga: m.harga,
-          hpp: m.hpp,
-          stok: m.stok,
-          ilustrasi: m.ilustrasi,
-        }))
-      )
-      .select("id, nama, kategori, harga, hpp, stok, ilustrasi");
+    try {
+      const supabase = createClient();
+      const { data, error: insertError } = await supabase
+        .from("products")
+        .insert(
+          MENU.map((m) => ({
+            nama: m.nama,
+            kategori: m.kategori,
+            harga: m.harga,
+            hpp: m.hpp,
+            stok: m.stok,
+            ilustrasi: m.ilustrasi,
+          }))
+        )
+        .select("id, nama, kategori, harga, hpp, stok, ilustrasi");
 
-    setSedangIsiContoh(false);
+      if (insertError || !data?.length) {
+        setError("Gagal mengisi menu contoh. Coba lagi.");
+        return;
+      }
 
-    if (insertError) {
-      setError("Gagal mengisi menu contoh. Coba lagi.");
-      return;
-    }
-
-    if (data) {
       setProduk(data as Produk[]);
       router.refresh();
+    } catch (reason) {
+      console.error("Gagal mengisi menu contoh.", reason);
+      setError("Gagal mengisi menu contoh. Coba lagi.");
+    } finally {
+      setSedangIsiContoh(false);
     }
   }
 
@@ -149,12 +153,52 @@ export function ProdukClient({ produkAwal }: { produkAwal: Produk[] }) {
     setProduk((prev) =>
       prev.map((p) => (p.id === idTarget ? (data as Produk) : p))
     );
+    setKategoriAktif((aktif) =>
+      aktif === formMode.produk.kategori &&
+      data.kategori !== formMode.produk.kategori &&
+      produk.filter((p) => p.kategori === formMode.produk.kategori).length === 1
+        ? "Semua"
+        : aktif
+    );
+    setFormMode(null);
+    router.refresh();
+  }
+
+  async function handleHapusMenu() {
+    if (!formMode || formMode.jenis !== "ubah") return;
+    setErrorForm(null);
+    setSedangHapus(true);
+
+    const idTarget = formMode.produk.id;
+    const kategoriTarget = formMode.produk.kategori;
+    const supabase = createClient();
+    const { error: deleteError } = await supabase
+      .from("products")
+      .delete()
+      .eq("id", idTarget)
+      .select("id")
+      .single();
+
+    setSedangHapus(false);
+
+    if (deleteError) {
+      setErrorForm("Gagal menghapus menu. Coba lagi.");
+      return;
+    }
+
+    setProduk((prev) => prev.filter((p) => p.id !== idTarget));
+    setKategoriAktif((aktif) =>
+      aktif === kategoriTarget &&
+      produk.filter((p) => p.kategori === kategoriTarget).length === 1
+        ? "Semua"
+        : aktif
+    );
     setFormMode(null);
     router.refresh();
   }
 
   return (
-    <main className="flex flex-col gap-6 px-8 pt-3 pb-8">
+    <main className="flex flex-col gap-6 px-4 pt-3 pb-8 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-baseline gap-3">
           <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.5px] md:text-[40px]">
@@ -175,9 +219,11 @@ export function ProdukClient({ produkAwal }: { produkAwal: Produk[] }) {
           awal={formMode.jenis === "ubah" ? formMode.produk : undefined}
           saranKategori={kategoriUnik}
           sedangSimpan={sedangSimpan}
+          sedangHapus={sedangHapus}
           errorServer={errorForm}
           onTutup={tutupForm}
           onSimpan={handleSimpanForm}
+          onHapus={handleHapusMenu}
         />
       )}
 
@@ -275,7 +321,13 @@ export function ProdukClient({ produkAwal }: { produkAwal: Produk[] }) {
                         {rupiah(item.harga)}
                       </td>
                       <td className="px-4 py-2 text-right text-tinta-2 tabular-nums">
-                        {item.hpp !== null ? rupiah(item.hpp) : "-"}
+                        {item.hpp !== null ? (
+                          rupiah(item.hpp)
+                        ) : (
+                          <span className="inline-block rounded-full bg-krem-tua px-3 py-1.5 text-[13px] font-semibold text-abu">
+                            -
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-2 text-right">
                         {margin === null ? (

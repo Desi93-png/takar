@@ -7,6 +7,7 @@ import { kembalian, perkiraanLaba, pilihanUang, totalStruk } from "@/lib/hitung"
 export type JenisPesanan = "Makan di sini" | "Bawa pulang";
 
 export type ItemPesanan = {
+  productId: string;
   nama: string;
   harga: number;
   hpp: number | null;
@@ -29,6 +30,8 @@ type PanelStrukProps = {
   nominalLain: string;
   onUbahNominalLain: (nilai: string) => void;
   pesanTersimpan: string | null;
+  errorTransaksi: string | null;
+  sedangMenyimpan: boolean;
   onSimpanTransaksi: () => void;
 };
 
@@ -46,6 +49,8 @@ export function PanelStruk({
   nominalLain,
   onUbahNominalLain,
   pesanTersimpan,
+  errorTransaksi,
+  sedangMenyimpan,
   onSimpanTransaksi,
 }: PanelStrukProps) {
   const nomorTeks = `#${String(nomorTransaksi).padStart(3, "0")}`;
@@ -93,6 +98,7 @@ export function PanelStruk({
             <button
               key={opsi}
               type="button"
+              disabled={sedangMenyimpan}
               aria-pressed={aktif}
               onClick={() => onUbahJenisPesanan(opsi)}
               className={`min-h-[46px] flex-1 rounded-full text-[15px] font-semibold transition-colors duration-150 ${
@@ -112,6 +118,7 @@ export function PanelStruk({
         <input
           id="nama-pembeli"
           type="text"
+          disabled={sedangMenyimpan}
           value={namaPembeli}
           onChange={(e) => onUbahNamaPembeli(e.target.value)}
           placeholder="Contoh: Pak Budi"
@@ -124,7 +131,7 @@ export function PanelStruk({
           items.map((item) => {
             const subtotal = totalStruk([item]);
             return (
-              <div key={item.nama} className="flex gap-3 rounded-[18px] bg-baris p-2">
+              <div key={item.productId} className="flex gap-3 rounded-[18px] bg-baris p-2">
                 <div className="grid size-[72px] shrink-0 place-items-center rounded-thumb bg-krem-tua">
                   <MenuArt jenis={item.ilustrasi} className="size-[60px]" />
                 </div>
@@ -141,7 +148,8 @@ export function PanelStruk({
                       <button
                         type="button"
                         aria-label={`Kurangi ${item.nama}`}
-                        onClick={() => onKurangiItem(item.nama)}
+                        disabled={sedangMenyimpan}
+                        onClick={() => onKurangiItem(item.productId)}
                         className="grid size-11 place-items-center rounded-full transition-colors duration-150 hover:bg-krem"
                       >
                         <Minus className="size-[18px]" strokeWidth={2.25} />
@@ -152,8 +160,8 @@ export function PanelStruk({
                       <button
                         type="button"
                         aria-label={`Tambah ${item.nama}`}
-                        disabled={item.jumlah >= item.stok}
-                        onClick={() => onTambahItem(item.nama)}
+                        disabled={sedangMenyimpan || item.jumlah >= item.stok}
+                        onClick={() => onTambahItem(item.productId)}
                         className="grid size-11 place-items-center rounded-full transition-colors duration-150 hover:bg-krem disabled:text-nonaktif"
                       >
                         <Plus className="size-[18px]" strokeWidth={2.25} />
@@ -165,7 +173,11 @@ export function PanelStruk({
             );
           })
         ) : pesanTersimpan ? (
-          <p className="m-auto rounded-full bg-hijau-muda px-4 py-2 text-center text-[15px] font-bold text-hijau">
+          <p
+            role="status"
+            aria-live="polite"
+            className="m-auto rounded-full bg-hijau-muda px-4 py-2 text-center text-[15px] font-bold text-hijau"
+          >
             {pesanTersimpan}
           </p>
         ) : (
@@ -184,6 +196,7 @@ export function PanelStruk({
                 <button
                   key={nominal}
                   type="button"
+                  disabled={sedangMenyimpan}
                   aria-pressed={aktif}
                   onClick={() => onPilihUang(nominal)}
                   className={`min-h-11 flex-1 rounded-full border-[1.5px] px-2 text-sm font-semibold tabular-nums transition-colors duration-150 ${
@@ -206,6 +219,7 @@ export function PanelStruk({
           <input
             id="nominal-lain"
             type="text"
+            disabled={sedangMenyimpan}
             inputMode="numeric"
             value={nominalLain}
             onChange={(e) => onUbahNominalLain(e.target.value.replace(/\D/g, ""))}
@@ -236,10 +250,16 @@ export function PanelStruk({
         </div>
       </div>
 
+      {errorTransaksi && (
+        <p role="alert" className="text-sm font-semibold text-merah">
+          {errorTransaksi}
+        </p>
+      )}
+
       <TombolBesar
-        label="Simpan transaksi"
-        nominal={total > 0 ? rupiah(total) : undefined}
-        disabled={!bisaSimpan}
+        label={sedangMenyimpan ? "Menyimpan" : "Simpan transaksi"}
+        nominal={!sedangMenyimpan && total > 0 ? rupiah(total) : undefined}
+        disabled={!bisaSimpan || sedangMenyimpan}
         onClick={onSimpanTransaksi}
       />
     </aside>
