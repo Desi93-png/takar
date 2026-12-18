@@ -373,53 +373,21 @@ Dibuat dengan `div`, tanpa library grafik.
 - Label hari di bawah, `text-sm`, hari ini ditulis "Hari ini" dan `font-bold text-tinta`.
 - Bar horizontal (laba per menu): jalur `h-2.5 rounded-full bg-[#EFEDE1]`, isi `bg-hijau` untuk peringkat 1 dan `bg-[#7FB08E]` untuk lainnya.
 
-### 6.12 Form menu (`FormMenu.tsx`)
+### 6.12 Form produk dan HPP
 
-Dipakai untuk "Tambah menu" dan "Ubah menu" di `/produk`. Muncul sebagai panel
-putih di atas tabel, **bukan pop-up atau modal**. Saat terbuka, tombol
-"Tambah menu" di judul disembunyikan.
+Tidak ada form tambah produk terpisah di `/produk`. Tombol "Tambah menu"
+membuka `/produk/tambah`, yang menampilkan detail produk dan kalkulator HPP
+dalam satu halaman. Detail menu juga dapat diubah dari
+`/produk/[id]/hpp`.
 
-```tsx
-<form className="flex flex-col gap-5 rounded-panel bg-white p-7">
-  <div className="flex items-center justify-between gap-3">
-    <h2 className="text-[22px] font-bold">Tambah menu</h2>
-    <button type="button" aria-label="Tutup form" className="grid size-11 place-items-center rounded-full bg-krem"><X className="size-5" /></button>
-  </div>
-  <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-    {/* Isian memakai pola 6.4: Nama menu, Kategori, Harga jual, HPP (boleh kosong), Stok */}
-    {/* Kategori: <input list="daftar-kategori"> + <datalist> berisi kategori yang sudah ada */}
-    {/* Angka: <input inputMode="numeric">, teks bantu "Tanpa titik, misalnya 20000" */}
-  </div>
-  <fieldset className="flex flex-col gap-2.5">
-    <legend className="mb-2.5 text-[15px] font-semibold">Ilustrasi</legend>
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2.5">
-      {DAFTAR_ILUSTRASI.map((il) => (
-        <label key={il.jenis} className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-thumb border-[1.5px] p-2 ${dipilih === il.jenis ? "border-hijau bg-[#F6FAF3]" : "border-garis-muda bg-baris"}`}>
-          <input type="radio" name="ilustrasi" value={il.jenis} className="sr-only" />
-          <MenuArt jenis={il.jenis} className="size-14" />
-          <span className="text-[13px] font-semibold">{il.label}</span>
-        </label>
-      ))}
-    </div>
-  </fieldset>
-  <div className="flex flex-wrap items-center gap-3">
-    {/* TombolSedang tanpa lingkaran ikon: "Simpan menu" */}
-    <button className="flex min-h-14 items-center rounded-full bg-hijau px-7 text-base font-bold text-white hover:bg-hijau-tua">Simpan menu</button>
-    {/* Tombol garis: "Batal" */}
-    <button type="button" className="flex min-h-11 items-center rounded-full border-[1.5px] border-hijau px-[18px] text-[15px] font-semibold text-hijau">Batal</button>
-  </div>
-</form>
-```
-
-- Ilustrasi dipilih dari 10 `MenuArt` di `DAFTAR_ILUSTRASI`. Fokus keyboard
-  pada radio harus terlihat: beri `has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-mustard` pada label.
-- Mode Ubah: judul "Ubah menu", isian terisi data menu.
-- Hapus menu (PR Camp 2): di mode Ubah, tombol garis "Hapus menu" di kanan
-  bawah. Setelah diklik berganti menjadi teks "Hapus menu ini?", tombol
-  `rounded-full bg-merah-terang text-white min-h-11 px-[18px] font-semibold`
-  "Ya, hapus menu ini", dan tombol garis "Batal".
-- Peringatan harga di bawah HPP (Camp 3): `text-sm text-merah` di bawah isian
-  Harga jual.
+- Detail: nama, kategori, harga jual, stok, dan ilustrasi dari 10 `MenuArt`.
+  Kategori memberi saran kategori yang sudah ada; angka harus bulat dan ≥ 0.
+- Resep dan rincian HPP mengikuti 9.5. HPP disimpan dari hasil kalkulator,
+  atau pengguna dapat memilih "Simpan menu tanpa HPP".
+- Saat mengubah produk, tersedia "Simpan detail menu" dan aksi hapus dengan
+  konfirmasi inline. Harga di bawah HPP menampilkan peringatan merah.
+- Fokus keyboard pada pilihan ilustrasi harus terlihat dengan
+  `has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-mustard`.
 
 ### 6.13 Daftar kosong (Produk dan Kasir)
 
@@ -551,14 +519,15 @@ dan "Bayar".
 
 ### 9.4 Produk (`/produk`) → `docs/screens/produk.png`
 
-Judul + jumlah menu, TombolSedang "Tambah menu" di kanan. Banner mustard jika
-ada menu tanpa HPP (Camp 3). Chip kategori. Form menu (6.12) muncul di antara
-judul dan tabel saat dibuka. Tabel (6.10) dengan kolom: Menu (kotak
+Judul + jumlah menu, TombolSedang "Tambah menu" di kanan yang membuka
+`/produk/tambah`. Banner mustard jika ada menu tanpa HPP (Camp 3). Chip
+kategori. Tabel (6.10) dengan kolom: Menu (kotak
 ilustrasi 60px + nama + kategori), Harga jual, HPP, Margin (badge), Stok
 (badge), Aksi.
-- Kolom Aksi Camp 2: tombol garis "Ubah".
-- Kolom Aksi Camp 3: tombol garis "Ubah", lalu "Hitung HPP" (tombol mustard
-  `bg-mustard text-tinta`) jika HPP kosong atau tombol garis "Ubah HPP".
+- Kolom Aksi Camp 3: satu tombol menuju `/produk/[id]/hpp`: "Hitung HPP"
+  (tombol mustard `bg-mustard text-tinta`) jika HPP kosong atau tombol garis
+  "Ubah HPP" jika sudah ada.
+- Detail menu dan hapus menu dikelola dari halaman HPP tersebut.
 - Margin dari `marginPersen()` di `lib/hitung.ts`. Di bawah 30% memakai badge
   peringatan. HPP kosong: tulis "-" dengan badge netral.
 - Akun tanpa menu: tabel diganti tampilan kosong (6.13).
@@ -566,11 +535,14 @@ ilustrasi 60px + nama + kategori), Harga jual, HPP, Margin (badge), Stok
 ### 9.5 Hitung HPP (`/produk/[id]/hpp`) → `docs/screens/hitung-hpp.png`
 
 Dua kolom: panel putih (form) dan panel hijau (rincian), lihat 6.9.
-Panel putih: tombol kembali bulat, kotak ilustrasi menu 76px, judul, input
-porsi dan target margin, daftar bahan (`rounded-[22px] bg-baris`), tombol
-tambah bahan, biaya lain. Panel hijau: rincian biaya, dua kotak (HPP per
-porsi, laba per porsi), kotak mustard "Harga jual disarankan", tombol besar
-varian putih "Simpan HPP ke menu".
+Kolom putih berisi form detail menu (nama, kategori, harga jual, stok,
+ilustrasi, hapus menu) dan form resep: tombol kembali bulat, kotak ilustrasi
+menu 76px, input porsi dan target margin, daftar bahan
+(`rounded-[22px] bg-baris`), tombol tambah bahan, biaya produksi, dan tombol
+simpan. Panel hijau: rincian biaya, dua kotak (HPP per porsi, laba per porsi),
+kotak mustard "Harga jual disarankan". Mode tambah memakai tombol
+"Simpan menu dan HPP" dan "Simpan menu tanpa HPP"; mode ubah memakai tombol
+"Simpan HPP ke menu".
 
 ### 9.6 Laporan (`/laporan`) → `docs/screens/laporan.png`
 

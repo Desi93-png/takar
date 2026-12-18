@@ -10,7 +10,7 @@ import { tanggalPanjang } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 
 type HeaderProps = {
-  aktif?: "kasir" | "produk";
+  aktif?: "kasir" | "produk" | "laporan";
   namaToko?: string;
   namaPemilik?: string;
   keterangan?: string;
@@ -77,6 +77,17 @@ export function Header({
           }`}
         >
           Produk
+        </Link>
+        <Link
+          href="/laporan"
+          aria-current={aktif === "laporan" ? "page" : undefined}
+          className={`flex min-h-11 items-center rounded-full px-[22px] text-base font-semibold transition-colors duration-150 ${
+            aktif === "laporan"
+              ? "bg-hijau text-white"
+              : "text-tinta hover:bg-krem"
+          }`}
+        >
+          Laporan
         </Link>
       </nav>
 

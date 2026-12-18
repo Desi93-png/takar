@@ -243,14 +243,18 @@ API. Tulis `grant select, insert, update, delete` untuk ketiga tabel ke role
 - Chip kategori untuk menyaring tabel.
 - Tabel kolom: Menu (ilustrasi, nama, kategori), Harga jual, HPP ("-" jika
   kosong), Margin (`marginPersen()`, badge peringatan jika `marginRendah()`,
-  "-" jika HPP kosong), Stok (badge peringatan jika ≤ 5), Aksi (tombol garis "Ubah").
+  "-" jika HPP kosong), Stok (badge peringatan jika ≤ 5), Aksi (tombol menuju
+  halaman HPP).
 - Hanya menu milik akun yang login.
-- **Form Tambah menu dan Ubah menu** (DESIGN.md 6.12): panel putih yang
-  terbuka di atas tabel, bukan pop-up. Isian: nama, kategori (dengan saran
-  kategori yang sudah ada), harga jual, HPP (boleh kosong), stok, dan
-  ilustrasi yang dipilih dari 10 `MenuArt`. Tombol "Simpan menu" dan "Batal".
-  Validasi: nama dan kategori wajib, harga dan stok wajib angka ≥ 0, HPP
-  kosong atau angka ≥ 0. Pesan error di bawah isian (DESIGN.md 6.4).
+- Tombol "Tambah menu" membuka `/produk/tambah`, satu halaman berisi detail
+  produk (nama, kategori, harga jual, stok, ilustrasi) dan kalkulator HPP.
+  Validasi detail: nama dan kategori wajib; harga dan stok wajib angka bulat
+  ≥ 0. Kategori menyediakan saran dari menu yang sudah ada.
+- "Simpan menu dan HPP" menyimpan detail, resep, dan HPP hasil hitung dalam
+  satu baris produk. "Simpan menu tanpa HPP" menyimpan detail dengan `hpp` dan
+  `resep` kosong. Setelah disimpan, kembali ke Produk.
+- Jika HPP kosong, tombol "Hitung HPP" membuka `/produk/[id]/hpp`; jika sudah
+  ada, tombolnya "Ubah HPP". Detail menu dan hapus menu dikelola di halaman itu.
 - **Daftar kosong** (DESIGN.md 6.13): pesan "Belum ada menu di tokomu.",
   teks bantu, tombol "Isi dengan menu contoh" dan "Tambah menu". Tombol
   "Isi dengan menu contoh" memasukkan seluruh `MENU` dari
@@ -274,9 +278,9 @@ Tambahkan dua environment variable di Vercel (Settings, Environment
 Variables), lalu deploy ulang.
 
 ### C2.7 PR: hapus menu
-Di form Ubah menu: tombol garis "Hapus menu". Klik pertama mengganti tombol
-menjadi konfirmasi "Ya, hapus menu ini" (merah) dan "Batal". Tanpa pop-up.
-Transaksi lama tetap utuh karena `product_id` menjadi kosong dan
+Di halaman `/produk/[id]/hpp`: tombol garis "Hapus menu". Klik pertama
+mengganti tombol menjadi konfirmasi "Ya, hapus menu ini" (merah) dan "Batal".
+Tanpa pop-up. Transaksi lama tetap utuh karena `product_id` menjadi kosong dan
 `transaction_items` menyimpan nama serta harganya sendiri.
 
 ### C2.8 Eksplorasi (tidak wajib): `/daftar`
@@ -321,6 +325,7 @@ laba kotor harian, dan aplikasi lolos cek keamanan.
 
 ### C3.2 Hitung HPP: `/produk/[id]/hpp` (DESIGN.md 9.5)
 - Panel putih (form) dan panel hijau (rincian).
+- Form yang sama dipakai untuk membuat produk baru di `/produk/tambah`.
 - Form: porsi per produksi, target margin (%, bawaan 50), daftar bahan
   (tambah dan hapus; satuan gram, kg, ml, liter, pcs), tenaga kerja, biaya lain.
 - Jika menu sudah punya `resep`, form terisi dari resep itu. Jika belum,
@@ -329,18 +334,21 @@ laba kotor harian, dan aplikasi lolos cek keamanan.
   `hargaJualDisarankan()`, `labaPerPorsi()`. Satuan tidak cocok (misalnya kg
   dengan ml): pesan "Satuan beli dan pakai harus sejenis." di bawah baris
   bahan, bukan angka salah.
+- Form detail menu pada halaman ini dapat mengubah nama, kategori, harga jual,
+  stok, dan ilustrasi tanpa mengubah resep.
 - "Simpan HPP ke menu" menyimpan `resep` dan `hpp` (dibulatkan ke rupiah
-  terdekat) ke menu itu, lalu kembali ke `/produk`. **Harga jual tidak ikut
-  berubah**: harga jual tetap diputuskan pemilik di form Ubah menu.
+  terdekat) ke menu itu, lalu kembali ke `/produk`. Harga jual hanya berubah
+  jika pemilik mengubahnya secara langsung; harga saran tidak mengubahnya.
 
 ### C3.3 Produk ikut tahu HPP (DESIGN.md 9.4)
 - Banner mustard di atas tabel jika ada menu tanpa HPP:
   "{n} menu belum punya HPP. Hitung dulu supaya labanya bisa dilihat di Laporan."
-- Kolom Aksi: tombol garis "Ubah", lalu tombol "Hitung HPP" (mustard) jika
-  HPP kosong atau "Ubah HPP" (garis) jika sudah ada.
-- Form Ubah menu: jika harga jual lebih kecil dari HPP, tampilkan peringatan
-  "Harga jual di bawah HPP, setiap penjualan merugi." di bawah isian harga.
-  Tetap boleh disimpan.
+- Kolom Aksi: satu tombol "Hitung HPP" (mustard) jika HPP kosong atau
+  "Ubah HPP" (garis) jika sudah ada. Keduanya membuka
+  `/produk/[id]/hpp`.
+- Detail menu dan hapus menu tersedia di halaman HPP. Jika harga jual lebih
+  kecil dari HPP, tampilkan peringatan "Harga jual di bawah HPP, setiap
+  penjualan merugi." di bawah isian harga. Tetap boleh disimpan.
 
 ### C3.4 Laporan: `/laporan` (DESIGN.md 9.6, 6.11)
 - Pilihan rentang: "Hari ini" (bawaan), "7 hari", "30 hari".
