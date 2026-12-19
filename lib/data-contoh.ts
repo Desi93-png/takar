@@ -20,7 +20,6 @@ export type MenuContoh = {
 };
 
 export const TOKO = "Kopi Tepi Jalan";
-export const PEMILIK = "Sri Wahyuni";
 
 export const MENU: MenuContoh[] = [
   { nama: "Es Kopi Susu Gula Aren", kategori: "Kopi", harga: 20000, hpp: 10000, stok: 22, ilustrasi: "kopi-susu" },

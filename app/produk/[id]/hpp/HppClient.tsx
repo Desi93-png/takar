@@ -42,6 +42,7 @@ type DetailMenu = {
   nama: string;
   kategori: string;
   harga: string;
+  hpp: string;
   stok: string;
   ilustrasi: JenisMenu;
 };
@@ -50,6 +51,7 @@ type DataDetailMenu = {
   nama: string;
   kategori: string;
   harga: number;
+  hpp: number | null;
   stok: number;
   ilustrasi: JenisMenu;
 };
@@ -124,6 +126,7 @@ export function HppClient({
     nama: produk?.nama ?? "",
     kategori: produk?.kategori ?? "",
     harga: produk ? String(produk.harga) : "",
+    hpp: produk?.hpp === null || produk?.hpp === undefined ? "" : String(produk.hpp),
     stok: produk ? String(produk.stok) : "",
     ilustrasi: produk?.ilustrasi ?? "kopi-susu",
   });
@@ -145,12 +148,9 @@ export function HppClient({
   const hargaSaran = hargaJualDisarankan(hpp, resep.margin);
   const laba = labaPerPorsi(Number(detail.harga) || 0, hpp);
   const hargaAngka = angkaDatabase(detail.harga);
+  const hppAngka = detail.hpp.trim() === "" ? null : angkaDatabase(detail.hpp);
   const hargaDiBawahHpp =
-    mode === "ubah" &&
-    produk?.hpp !== null &&
-    produk?.hpp !== undefined &&
-    hargaAngka !== null &&
-    hargaAngka < produk.hpp;
+    hppAngka !== null && hargaAngka !== null && hargaAngka < hppAngka;
   const isianValid =
     resep.porsi > 0 &&
     resep.margin >= 0 &&
@@ -202,10 +202,19 @@ export function HppClient({
 
   function bacaDetailMenu(): DataDetailMenu | null {
     const harga = angkaDatabase(detail.harga);
+    const hpp = detail.hpp.trim() === "" ? null : angkaDatabase(detail.hpp);
     const stok = angkaDatabase(detail.stok);
 
-    if (!detail.nama.trim() || !detail.kategori.trim() || harga === null || stok === null) {
-      setErrorMenu("Nama dan kategori wajib diisi. Harga dan stok harus angka bulat 0 atau lebih.");
+    if (
+      !detail.nama.trim() ||
+      !detail.kategori.trim() ||
+      harga === null ||
+      stok === null ||
+      (detail.hpp.trim() !== "" && hpp === null)
+    ) {
+      setErrorMenu(
+        "Nama dan kategori wajib diisi. Harga, HPP, dan stok harus angka bulat 0 atau lebih; HPP boleh dikosongkan."
+      );
       return null;
     }
 
@@ -213,6 +222,7 @@ export function HppClient({
       nama: detail.nama.trim(),
       kategori: detail.kategori.trim(),
       harga,
+      hpp,
       stok,
       ilustrasi: detail.ilustrasi,
     };
@@ -282,7 +292,7 @@ export function HppClient({
     }
   }
 
-  async function simpanTanpaHpp() {
+  async function simpanMenuTanpaResep() {
     if (mode !== "tambah") return;
     setError(null);
     setErrorMenu(null);
@@ -294,7 +304,6 @@ export function HppClient({
       const supabase = createClient();
       const { error: insertError } = await supabase.from("products").insert({
         ...dataMenu,
-        hpp: null,
         resep: null,
       });
 
@@ -371,8 +380,7 @@ export function HppClient({
 
   return (
     <main className="px-4 pt-3 pb-8 sm:px-8">
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(360px,0.9fr)]">
-        <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
           <section className="rounded-panel bg-white p-5 sm:p-7">
             <div className="mb-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -392,8 +400,8 @@ export function HppClient({
               )}
             </div>
 
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4">
-              <label htmlFor="detail-nama" className="flex flex-col gap-2 text-[15px] font-semibold">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              <label htmlFor="detail-nama" className="flex min-w-0 flex-col gap-2 text-[15px] font-semibold">
                 Nama menu
                 <input
                   id="detail-nama"
@@ -401,10 +409,10 @@ export function HppClient({
                   value={detail.nama}
                   onChange={(event) => ubahDetail("nama", event.currentTarget.value)}
                   placeholder="Contoh: Es Kopi Susu"
-                  className="h-[52px] rounded-full border-[1.5px] border-hijau bg-white px-5 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-mustard"
+                  className="h-[52px] w-full min-w-0 rounded-full border-[1.5px] border-hijau bg-white px-5 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-mustard"
                 />
               </label>
-              <label htmlFor="detail-kategori" className="flex flex-col gap-2 text-[15px] font-semibold">
+              <label htmlFor="detail-kategori" className="flex min-w-0 flex-col gap-2 text-[15px] font-semibold">
                 Kategori
                 <input
                   id="detail-kategori"
@@ -413,7 +421,7 @@ export function HppClient({
                   value={detail.kategori}
                   onChange={(event) => ubahDetail("kategori", event.currentTarget.value)}
                   placeholder="Contoh: Kopi"
-                  className="h-[52px] rounded-full border-[1.5px] border-hijau bg-white px-5 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-mustard"
+                  className="h-[52px] w-full min-w-0 rounded-full border-[1.5px] border-hijau bg-white px-5 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-mustard"
                 />
                 <datalist id="hpp-daftar-kategori">
                   {saranKategori.map((kategori) => (
@@ -421,7 +429,7 @@ export function HppClient({
                   ))}
                 </datalist>
               </label>
-              <label htmlFor="detail-harga" className="flex flex-col gap-2 text-[15px] font-semibold">
+              <label htmlFor="detail-harga" className="flex min-w-0 flex-col gap-2 text-[15px] font-semibold">
                 Harga jual
                 <input
                   id="detail-harga"
@@ -432,7 +440,7 @@ export function HppClient({
                     ubahDetail("harga", event.currentTarget.value.replace(/\D/g, ""))
                   }
                   placeholder="20000"
-                  className="h-[52px] rounded-full border-[1.5px] border-hijau bg-white px-5 text-base tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-mustard"
+                  className="h-[52px] w-full min-w-0 rounded-full border-[1.5px] border-hijau bg-white px-5 text-base tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-mustard"
                 />
                 <span className="text-sm font-normal text-abu">Tanpa titik, misalnya 20000</span>
                 {hargaDiBawahHpp && (
@@ -441,7 +449,22 @@ export function HppClient({
                   </span>
                 )}
               </label>
-              <label htmlFor="detail-stok" className="flex flex-col gap-2 text-[15px] font-semibold">
+              <label htmlFor="detail-hpp" className="flex min-w-0 flex-col gap-2 text-[15px] font-semibold">
+                HPP (boleh kosong)
+                <input
+                  id="detail-hpp"
+                  type="text"
+                  inputMode="numeric"
+                  value={detail.hpp}
+                  onChange={(event) =>
+                    ubahDetail("hpp", event.currentTarget.value.replace(/\D/g, ""))
+                  }
+                  placeholder="Contoh: 10000"
+                  className="h-[52px] w-full min-w-0 rounded-full border-[1.5px] border-hijau bg-white px-5 text-base tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-mustard"
+                />
+                <span className="text-sm font-normal text-abu">Kosongkan jika belum tahu</span>
+              </label>
+              <label htmlFor="detail-stok" className="flex min-w-0 flex-col gap-2 text-[15px] font-semibold">
                 Stok
                 <input
                   id="detail-stok"
@@ -452,7 +475,7 @@ export function HppClient({
                     ubahDetail("stok", event.currentTarget.value.replace(/\D/g, ""))
                   }
                   placeholder="20"
-                  className="h-[52px] rounded-full border-[1.5px] border-hijau bg-white px-5 text-base tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-mustard"
+                  className="h-[52px] w-full min-w-0 rounded-full border-[1.5px] border-hijau bg-white px-5 text-base tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-mustard"
                 />
               </label>
             </div>
@@ -543,6 +566,7 @@ export function HppClient({
             )}
           </section>
 
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
           <section className="rounded-panel bg-white p-5 sm:p-7">
           <div className="mb-6">
             <h2 className="text-xl font-bold">Resep dan hitung HPP</h2>
@@ -611,63 +635,73 @@ export function HppClient({
                   </div>
 
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                    <div className="grid grid-cols-[minmax(0,1fr)_minmax(82px,0.75fr)] items-end gap-2">
-                      <InputAngka
-                        id={`harga-beli-${index}`}
-                        label="Harga beli (Rp)"
-                        value={bahan.harga_beli}
-                        onChange={(harga_beli) => ubahBahan(index, { harga_beli })}
-                      />
-                      <div className="flex flex-col gap-1.5 text-sm font-semibold text-tinta-2">
-                        Satuan
-                        <select
-                          aria-label={`Satuan beli bahan ${index + 1}`}
-                          value={bahan.satuan_beli}
-                          onChange={(event) =>
-                            ubahBahan(index, {
-                              satuan_beli: event.currentTarget.value as Satuan,
-                            })
-                          }
-                          className="min-h-12 w-full rounded-[14px] border border-garis bg-white px-2 text-base font-medium text-tinta outline-none focus:border-hijau"
-                        >
-                          {DAFTAR_SATUAN.map((satuan) => (
-                            <option key={satuan} value={satuan}>{satuan}</option>
-                          ))}
-                        </select>
+                    <fieldset className="min-w-0">
+                      <legend className="mb-1.5 text-sm font-semibold text-tinta-2">
+                        Beli
+                      </legend>
+                      <div className="grid grid-cols-[minmax(0,1fr)_minmax(68px,0.7fr)_minmax(78px,0.8fr)] items-end gap-2">
+                        <InputAngka
+                          id={`harga-beli-${index}`}
+                          label="Harga (Rp)"
+                          value={bahan.harga_beli}
+                          onChange={(harga_beli) => ubahBahan(index, { harga_beli })}
+                        />
+                        <InputAngka
+                          id={`jumlah-beli-${index}`}
+                          label="Jumlah"
+                          value={bahan.jumlah_beli}
+                          onChange={(jumlah_beli) => ubahBahan(index, { jumlah_beli })}
+                        />
+                        <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-tinta-2">
+                          Satuan
+                          <select
+                            aria-label={`Satuan beli bahan ${index + 1}`}
+                            value={bahan.satuan_beli}
+                            onChange={(event) =>
+                              ubahBahan(index, {
+                                satuan_beli: event.currentTarget.value as Satuan,
+                              })
+                            }
+                            className="min-h-12 w-full rounded-[14px] border border-garis bg-white px-2 text-base font-medium text-tinta outline-none focus:border-hijau"
+                          >
+                            {DAFTAR_SATUAN.map((satuan) => (
+                              <option key={satuan} value={satuan}>{satuan}</option>
+                            ))}
+                          </select>
+                        </label>
                       </div>
-                      <InputAngka
-                        id={`jumlah-beli-${index}`}
-                        label="Jumlah beli"
-                        value={bahan.jumlah_beli}
-                        onChange={(jumlah_beli) => ubahBahan(index, { jumlah_beli })}
-                      />
-                    </div>
+                    </fieldset>
 
-                    <div className="grid grid-cols-[minmax(0,1fr)_minmax(82px,0.75fr)] items-end gap-2">
-                      <InputAngka
-                        id={`dipakai-${index}`}
-                        label="Jumlah dipakai"
-                        value={bahan.dipakai}
-                        onChange={(dipakai) => ubahBahan(index, { dipakai })}
-                      />
-                      <div className="flex flex-col gap-1.5 text-sm font-semibold text-tinta-2">
-                        Satuan
-                        <select
-                          aria-label={`Satuan pakai bahan ${index + 1}`}
-                          value={bahan.satuan_pakai}
-                          onChange={(event) =>
-                            ubahBahan(index, {
-                              satuan_pakai: event.currentTarget.value as Satuan,
-                            })
-                          }
-                          className="min-h-12 w-full rounded-[14px] border border-garis bg-white px-2 text-base font-medium text-tinta outline-none focus:border-hijau"
-                        >
-                          {DAFTAR_SATUAN.map((satuan) => (
-                            <option key={satuan} value={satuan}>{satuan}</option>
-                          ))}
-                        </select>
+                    <fieldset className="min-w-0">
+                      <legend className="mb-1.5 text-sm font-semibold text-tinta-2">
+                        Dipakai
+                      </legend>
+                      <div className="grid grid-cols-[minmax(0,1fr)_minmax(78px,0.8fr)] items-end gap-2">
+                        <InputAngka
+                          id={`dipakai-${index}`}
+                          label="Jumlah"
+                          value={bahan.dipakai}
+                          onChange={(dipakai) => ubahBahan(index, { dipakai })}
+                        />
+                        <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-tinta-2">
+                          Satuan
+                          <select
+                            aria-label={`Satuan pakai bahan ${index + 1}`}
+                            value={bahan.satuan_pakai}
+                            onChange={(event) =>
+                              ubahBahan(index, {
+                                satuan_pakai: event.currentTarget.value as Satuan,
+                              })
+                            }
+                            className="min-h-12 w-full rounded-[14px] border border-garis bg-white px-2 text-base font-medium text-tinta outline-none focus:border-hijau"
+                          >
+                            {DAFTAR_SATUAN.map((satuan) => (
+                              <option key={satuan} value={satuan}>{satuan}</option>
+                            ))}
+                          </select>
+                        </label>
                       </div>
-                    </div>
+                    </fieldset>
                   </div>
                   <p className="mt-3 text-sm text-tinta-2">
                     Biaya bahan:{" "}
@@ -710,7 +744,6 @@ export function HppClient({
             />
           </div>
         </section>
-        </div>
 
         <aside className="relative overflow-hidden rounded-panel bg-hijau p-5 text-white sm:p-7">
           <KategoriArt
@@ -795,14 +828,15 @@ export function HppClient({
               <button
                 type="button"
                 disabled={sedangSimpanMenu || sedangSimpan}
-                onClick={simpanTanpaHpp}
+                onClick={simpanMenuTanpaResep}
                 className="mt-3 flex min-h-11 w-full items-center justify-center rounded-full border border-white/50 px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-hijau-tua disabled:opacity-60"
               >
-                {sedangSimpanMenu ? "Menyimpan..." : "Simpan menu tanpa HPP"}
+                {sedangSimpanMenu ? "Menyimpan..." : "Simpan menu tanpa resep"}
               </button>
             )}
           </div>
         </aside>
+      </div>
       </div>
     </main>
   );

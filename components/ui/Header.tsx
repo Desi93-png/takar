@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { LogoMark } from "@/components/ilustrasi/Logo";
-import { PEMILIK, TOKO } from "@/lib/data-contoh";
+import { TOKO } from "@/lib/data-contoh";
 import { tanggalPanjang } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 
@@ -26,7 +26,7 @@ function ambilInisial(nama: string): string {
 export function Header({
   aktif = "kasir",
   namaToko = TOKO,
-  namaPemilik = PEMILIK,
+  namaPemilik = "Pemilik",
   keterangan = "Pemilik",
 }: HeaderProps) {
   const router = useRouter();
@@ -42,20 +42,31 @@ export function Header({
   }
 
   return (
-    <header className="flex flex-wrap items-center gap-x-7 gap-y-4 px-8 pt-6 pb-3">
-      <Link href="/kasir" className="flex items-center gap-3 text-hijau">
-        <LogoMark className="size-11" />
+    <header className="flex flex-wrap items-center gap-x-2 gap-y-4 px-4 pt-5 pb-3 sm:gap-x-7 sm:px-8 sm:pt-6">
+      <Link
+        href="/kasir"
+        className="order-1 flex items-center gap-2 text-hijau sm:gap-3"
+      >
+        <LogoMark className="size-10 sm:size-11" />
         <span className="flex flex-col leading-none">
-          <span className="text-[26px] font-extrabold tracking-[1px]">TAKAR</span>
+          <span className="text-[22px] font-extrabold tracking-[1px] sm:text-[26px]">
+            TAKAR
+          </span>
           <span className="text-[13px] font-semibold text-abu">{namaToko}</span>
         </span>
       </Link>
 
-      <p suppressHydrationWarning className="text-lg font-semibold text-hijau">
+      <p
+        suppressHydrationWarning
+        className="order-3 w-full text-lg font-semibold text-hijau sm:order-2 sm:w-auto"
+      >
         {tanggalPanjang()}
       </p>
 
-      <nav aria-label="Menu utama" className="flex gap-1 rounded-full bg-white p-[5px]">
+      <nav
+        aria-label="Menu utama"
+        className="order-4 flex w-full justify-center gap-1 rounded-full bg-white p-[5px] sm:order-3 sm:w-auto"
+      >
         <Link
           href="/kasir"
           aria-current={aktif === "kasir" ? "page" : undefined}
@@ -91,25 +102,27 @@ export function Header({
         </Link>
       </nav>
 
-      <span className="flex-1" />
+      <span className="order-4 hidden flex-1 sm:block" />
 
-      <div className="flex items-center gap-2.5 rounded-full bg-white p-[5px]">
+      <div className="order-2 ml-auto flex min-w-0 max-w-[54%] items-center gap-1.5 rounded-full bg-white p-1 sm:order-5 sm:ml-0 sm:max-w-none sm:gap-2.5 sm:p-[5px]">
         <span
           aria-hidden
-          className="grid size-11 place-items-center rounded-full bg-mustard text-base font-bold text-tinta"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-mustard text-base font-bold text-tinta sm:size-11"
         >
           {inisial}
         </span>
-        <span className="flex flex-col leading-tight">
-          <span className="text-[15px] font-semibold">{namaPemilik}</span>
-          <span className="text-[13px] text-abu">{keterangan}</span>
+        <span className="flex min-w-0 flex-1 flex-col leading-tight">
+          <span className="truncate text-[13px] font-semibold sm:text-[15px]">
+            {namaPemilik}
+          </span>
+          <span className="truncate text-[13px] text-abu">{keterangan}</span>
         </span>
         <button
           type="button"
           aria-label="Keluar"
           disabled={sedangKeluar}
           onClick={handleKeluar}
-          className="grid size-11 place-items-center rounded-full bg-krem transition-colors duration-150 hover:bg-krem-tua disabled:opacity-50"
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-krem transition-colors duration-150 hover:bg-krem-tua disabled:opacity-50 sm:size-11"
         >
           <LogOut className="size-5" strokeWidth={2} />
         </button>

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { KategoriArt } from "@/components/ilustrasi/KategoriArt";
 import { Header } from "@/components/ui/Header";
 import { createClient } from "@/lib/supabase/server";
+import { namaPemilikDariSupabase } from "@/lib/pengguna";
 import { labaKotor } from "@/lib/hitung";
 import { rupiah } from "@/lib/format";
 
@@ -251,7 +252,11 @@ export default async function HalamanLaporan({
 
   return (
     <div className="min-h-screen">
-      <Header aktif="laporan" keterangan={user.email ?? "Pemilik"} />
+      <Header
+        aktif="laporan"
+        namaPemilik={namaPemilikDariSupabase(user)}
+        keterangan={user.email ?? "Pemilik"}
+      />
       <main className="px-4 pt-3 pb-8 sm:px-8">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>

@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { Header } from "@/components/ui/Header";
 import { DAFTAR_ILUSTRASI, type JenisMenu } from "@/components/ilustrasi/MenuArt";
+import { namaPemilikDariSupabase } from "@/lib/pengguna";
 import { createClient } from "@/lib/supabase/server";
 import { DAFTAR_SATUAN, type Bahan, type Resep, type Satuan } from "@/lib/hitung";
 import { HppClient } from "./HppClient";
@@ -98,7 +99,11 @@ export default async function HalamanHitungHpp({
 
   return (
     <div className="min-h-screen">
-      <Header aktif="produk" keterangan={user.email ?? "Pemilik"} />
+      <Header
+        aktif="produk"
+        namaPemilik={namaPemilikDariSupabase(user)}
+        keterangan={user.email ?? "Pemilik"}
+      />
       <HppClient
         mode="ubah"
         saranKategori={[

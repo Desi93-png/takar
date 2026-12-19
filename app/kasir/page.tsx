@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Header } from "@/components/ui/Header";
 import { KasirClient, type ProdukKasir } from "@/app/kasir/KasirClient";
+import { namaPemilikDariSupabase } from "@/lib/pengguna";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function HalamanKasir() {
@@ -34,7 +35,11 @@ export default async function HalamanKasir() {
 
   return (
     <div className="min-h-screen">
-      <Header aktif="kasir" keterangan={user.email ?? "Pemilik"} />
+      <Header
+        aktif="kasir"
+        namaPemilik={namaPemilikDariSupabase(user)}
+        keterangan={user.email ?? "Pemilik"}
+      />
       <KasirClient
         menu={(menuResult.data ?? []) as ProdukKasir[]}
         nomorTransaksiAwal={(transaksiResult.data?.nomor ?? 0) + 1}

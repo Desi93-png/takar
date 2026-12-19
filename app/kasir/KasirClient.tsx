@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { ChevronUp, Search, ShoppingCart } from "lucide-react";
 import type { JenisKategori } from "@/components/ilustrasi/KategoriArt";
 import type { JenisMenu } from "@/components/ilustrasi/MenuArt";
 import { KartuKategori, type StatusKategori } from "@/components/ui/KartuKategori";
@@ -13,6 +13,7 @@ import {
   type ItemPesanan,
   type JenisPesanan,
 } from "@/components/ui/PanelStruk";
+import { rupiah } from "@/lib/format";
 import { stokSedikit, totalStruk } from "@/lib/hitung";
 import { createClient } from "@/lib/supabase/client";
 
@@ -63,6 +64,23 @@ export function KasirClient({
   const [pesanTersimpan, setPesanTersimpan] = useState<string | null>(null);
   const [errorTransaksi, setErrorTransaksi] = useState<string | null>(null);
   const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
+  const [strukTerbuka, setStrukTerbuka] = useState(false);
+
+  useEffect(() => {
+    if (!strukTerbuka) return;
+
+    const overflowSebelumnya = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const tutupDenganEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setStrukTerbuka(false);
+    };
+    window.addEventListener("keydown", tutupDenganEscape);
+
+    return () => {
+      document.body.style.overflow = overflowSebelumnya;
+      window.removeEventListener("keydown", tutupDenganEscape);
+    };
+  }, [strukTerbuka]);
 
   const daftarKategori = useMemo(() => {
     const unik: string[] = [];
@@ -157,6 +175,10 @@ export function KasirClient({
 
   function kurangiItemStruk(productId: string) {
     setErrorTransaksi(null);
+    const item = struk.find((i) => i.productId === productId);
+    if (struk.length === 1 && item?.jumlah === 1) {
+      setStrukTerbuka(false);
+    }
     setStruk((prev) =>
       prev
         .map((i) =>
@@ -230,6 +252,7 @@ export function KasirClient({
       setPesanTersimpan(
         `Transaksi #${String(nomorTersimpan).padStart(3, "0")} tersimpan.`
       );
+      setStrukTerbuka(false);
       setStruk([]);
       setJenisPesanan("Makan di sini");
       setNamaPembeli("");
@@ -246,7 +269,7 @@ export function KasirClient({
   }
 
   return (
-    <main className="flex flex-wrap items-start gap-6 px-8 pt-3 pb-8">
+    <main className="flex flex-wrap items-start gap-4 px-4 pt-3 pb-32 sm:gap-6 sm:px-8">
       <section className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
         {menu.length === 0 ? (
           <div className="flex flex-col items-start gap-4 rounded-panel bg-white p-7">
@@ -309,6 +332,7 @@ export function KasirClient({
                     jumlah={jumlahDiStruk.get(item.id) ?? 0}
                     disabled={sedangMenyimpan}
                     onTambah={() => tambahMenu(item)}
+                    onKurangi={() => kurangiItemStruk(item.id)}
                   />
                 ))}
               </div>
@@ -321,30 +345,86 @@ export function KasirClient({
         )}
       </section>
 
-      <PanelStruk
-        nomorTransaksi={nomorTransaksi}
-        items={struk}
-        jenisPesanan={jenisPesanan}
-        onUbahJenisPesanan={(jenis) => {
-          setErrorTransaksi(null);
-          setJenisPesanan(jenis);
-        }}
-        namaPembeli={namaPembeli}
-        onUbahNamaPembeli={(nama) => {
-          setErrorTransaksi(null);
-          setNamaPembeli(nama);
-        }}
-        onTambahItem={tambahItemStruk}
-        onKurangiItem={kurangiItemStruk}
-        uangDipilih={uangDipilih}
-        onPilihUang={pilihUang}
-        nominalLain={nominalLain}
-        onUbahNominalLain={ubahNominalLain}
-        pesanTersimpan={pesanTersimpan}
-        errorTransaksi={errorTransaksi}
-        sedangMenyimpan={sedangMenyimpan}
-        onSimpanTransaksi={simpanTransaksi}
-      />
+      {struk.length > 0 && (
+        <>
+          {!strukTerbuka && (
+            <button
+              type="button"
+              aria-label={`Buka struk transaksi, ${struk.reduce((jumlah, item) => jumlah + item.jumlah, 0)} item, total ${rupiah(totalStruk(struk))}`}
+              onClick={() => setStrukTerbuka(true)}
+              className="fixed left-4 right-4 z-40 flex min-h-[68px] items-center gap-3 rounded-full border border-hijau bg-white px-4 py-2 text-left shadow-[0_8px_28px_rgba(24,35,28,0.2)] transition-transform duration-150 hover:-translate-y-0.5 sm:left-auto sm:right-6 sm:w-[360px] sm:max-w-[calc(100vw-3rem)]"
+              style={{ bottom: "max(1rem, env(safe-area-inset-bottom))" }}
+            >
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-hijau text-white">
+                <ShoppingCart aria-hidden className="size-5" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm font-semibold text-tinta">
+                  Lihat pesanan ·{" "}
+                  {struk.reduce((jumlah, item) => jumlah + item.jumlah, 0)} item
+                </span>
+                <span className="truncate text-base font-bold text-hijau tabular-nums">
+                  {rupiah(totalStruk(struk))}
+                </span>
+              </span>
+              <ChevronUp aria-hidden className="size-5 shrink-0 text-hijau" />
+            </button>
+          )}
+
+          {strukTerbuka && (
+            <div
+              className="fixed inset-0 z-50 flex items-end justify-center bg-tinta/45 p-3 sm:items-center sm:p-5"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) {
+                  setStrukTerbuka(false);
+                }
+              }}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="judul-struk-transaksi"
+                className="max-h-[88dvh] w-full max-w-[440px] overflow-y-auto overscroll-contain rounded-panel bg-white shadow-2xl"
+              >
+                <PanelStruk
+                  nomorTransaksi={nomorTransaksi}
+                  items={struk}
+                  jenisPesanan={jenisPesanan}
+                  onUbahJenisPesanan={(jenis) => {
+                    setErrorTransaksi(null);
+                    setJenisPesanan(jenis);
+                  }}
+                  namaPembeli={namaPembeli}
+                  onUbahNamaPembeli={(nama) => {
+                    setErrorTransaksi(null);
+                    setNamaPembeli(nama);
+                  }}
+                  onTambahItem={tambahItemStruk}
+                  onKurangiItem={kurangiItemStruk}
+                  uangDipilih={uangDipilih}
+                  onPilihUang={pilihUang}
+                  nominalLain={nominalLain}
+                  onUbahNominalLain={ubahNominalLain}
+                  pesanTersimpan={pesanTersimpan}
+                  errorTransaksi={errorTransaksi}
+                  sedangMenyimpan={sedangMenyimpan}
+                  onSimpanTransaksi={simpanTransaksi}
+                  onClose={() => setStrukTerbuka(false)}
+                />
+              </div>
+            </div>
+          )}
+        </>
+      )}
+      {pesanTersimpan && struk.length === 0 && (
+        <p
+          role="status"
+          className="fixed bottom-4 left-4 right-4 z-40 rounded-full bg-hijau px-4 py-3 text-center text-sm font-semibold text-white shadow-lg sm:left-auto sm:right-6 sm:w-[360px] sm:max-w-[calc(100vw-3rem)]"
+          style={{ bottom: "max(1rem, env(safe-area-inset-bottom))" }}
+        >
+          {pesanTersimpan}
+        </p>
+      )}
     </main>
   );
 }

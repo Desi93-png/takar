@@ -1,4 +1,4 @@
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, X } from "lucide-react";
 import { MenuArt, type JenisMenu } from "@/components/ilustrasi/MenuArt";
 import { TombolBesar } from "@/components/ui/TombolBesar";
 import { rupiah } from "@/lib/format";
@@ -33,6 +33,7 @@ type PanelStrukProps = {
   errorTransaksi: string | null;
   sedangMenyimpan: boolean;
   onSimpanTransaksi: () => void;
+  onClose: () => void;
 };
 
 export function PanelStruk({
@@ -52,6 +53,7 @@ export function PanelStruk({
   errorTransaksi,
   sedangMenyimpan,
   onSimpanTransaksi,
+  onClose,
 }: PanelStrukProps) {
   const nomorTeks = `#${String(nomorTransaksi).padStart(3, "0")}`;
   const totalItem = items.reduce((s, item) => s + item.jumlah, 0);
@@ -71,20 +73,37 @@ export function PanelStruk({
   return (
     <aside
       aria-label="Struk transaksi"
-      className="flex w-full max-w-[440px] flex-[1_1_360px] flex-col gap-[18px] rounded-panel bg-white p-[22px]"
+      className="flex min-w-0 w-full flex-col gap-[18px] rounded-panel p-4 sm:p-[22px]"
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-baseline gap-2.5">
-          <h2 className="text-[22px] font-bold">Struk transaksi</h2>
-          <span className="text-base font-bold text-abu tabular-nums">{nomorTeks}</span>
+        <div className="flex min-w-0 flex-col gap-0 sm:flex-row sm:items-baseline sm:gap-2.5">
+          <h2
+            id="judul-struk-transaksi"
+            className="text-[19px] font-bold leading-tight sm:text-[22px]"
+          >
+            Struk transaksi
+          </h2>
+          <span className="shrink-0 text-base font-bold text-abu tabular-nums">
+            {nomorTeks}
+          </span>
         </div>
-        <span
-          className={`rounded-full px-3 py-1.5 text-[15px] font-bold ${
-            totalItem > 0 ? "bg-hijau-muda text-hijau" : "bg-krem-tua text-abu"
-          }`}
-        >
-          {totalItem} item
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span
+            className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[14px] font-bold sm:px-3 sm:text-[15px] ${
+              totalItem > 0 ? "bg-hijau-muda text-hijau" : "bg-krem-tua text-abu"
+            }`}
+          >
+            {totalItem} item
+          </span>
+          <button
+            type="button"
+            aria-label="Tutup struk transaksi"
+            onClick={onClose}
+            className="grid size-10 shrink-0 place-items-center rounded-full text-tinta-2 transition-colors duration-150 hover:bg-krem"
+          >
+            <X aria-hidden className="size-5" />
+          </button>
+        </div>
       </div>
 
       <div
@@ -126,31 +145,38 @@ export function PanelStruk({
         />
       </div>
 
-      <div className="flex min-h-[120px] flex-col gap-2.5 rounded-[24px] border-[1.5px] border-hijau p-2.5">
+      <div className="flex min-h-[120px] min-w-0 flex-col gap-2.5 rounded-[24px] border-[1.5px] border-hijau p-2.5">
         {items.length > 0 ? (
           items.map((item) => {
             const subtotal = totalStruk([item]);
             return (
-              <div key={item.productId} className="flex gap-3 rounded-[18px] bg-baris p-2">
-                <div className="grid size-[72px] shrink-0 place-items-center rounded-thumb bg-krem-tua">
-                  <MenuArt jenis={item.ilustrasi} className="size-[60px]" />
+              <div
+                key={item.productId}
+                className="grid min-w-0 grid-cols-[56px_minmax(0,1fr)] items-center gap-2 rounded-[18px] bg-baris p-2 sm:grid-cols-[72px_minmax(0,1fr)] sm:gap-3"
+              >
+                <div className="grid size-14 shrink-0 place-items-center rounded-thumb bg-krem-tua sm:size-[72px]">
+                  <MenuArt jenis={item.ilustrasi} className="size-12 sm:size-[60px]" />
                 </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <div className="flex justify-between gap-2 text-base font-bold">
-                    <span>{item.nama}</span>
-                    <span className="tabular-nums">{rupiah(subtotal)}</span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <span className="break-words text-[15px] font-bold sm:text-base">
+                      {item.nama}
+                    </span>
                     <span className="text-sm text-abu tabular-nums">
                       {rupiah(item.harga)} × {item.jumlah}
                     </span>
-                    <div className="flex items-center gap-1 rounded-full border border-[#D6DDD2] bg-white p-0.5">
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="whitespace-nowrap text-sm font-bold tabular-nums sm:text-base">
+                      {rupiah(subtotal)}
+                    </span>
+                    <div className="flex items-center gap-0.5 rounded-full border border-[#D6DDD2] bg-white p-0.5">
                       <button
                         type="button"
                         aria-label={`Kurangi ${item.nama}`}
                         disabled={sedangMenyimpan}
                         onClick={() => onKurangiItem(item.productId)}
-                        className="grid size-11 place-items-center rounded-full transition-colors duration-150 hover:bg-krem"
+                        className="grid size-10 place-items-center rounded-full transition-colors duration-150 hover:bg-krem"
                       >
                         <Minus className="size-[18px]" strokeWidth={2.25} />
                       </button>
@@ -162,7 +188,7 @@ export function PanelStruk({
                         aria-label={`Tambah ${item.nama}`}
                         disabled={sedangMenyimpan || item.jumlah >= item.stok}
                         onClick={() => onTambahItem(item.productId)}
-                        className="grid size-11 place-items-center rounded-full transition-colors duration-150 hover:bg-krem disabled:text-nonaktif"
+                        className="grid size-10 place-items-center rounded-full transition-colors duration-150 hover:bg-krem disabled:text-nonaktif"
                       >
                         <Plus className="size-[18px]" strokeWidth={2.25} />
                       </button>

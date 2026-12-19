@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Header } from "@/components/ui/Header";
+import { namaPemilikDariSupabase } from "@/lib/pengguna";
 import { createClient } from "@/lib/supabase/server";
 import { HppClient } from "../[id]/hpp/HppClient";
 
@@ -24,7 +25,11 @@ export default async function HalamanTambahProduk() {
 
   return (
     <div className="min-h-screen">
-      <Header aktif="produk" keterangan={user.email ?? "Pemilik"} />
+      <Header
+        aktif="produk"
+        namaPemilik={namaPemilikDariSupabase(user)}
+        keterangan={user.email ?? "Pemilik"}
+      />
       <HppClient
         mode="tambah"
         saranKategori={[
